@@ -1,7 +1,129 @@
 
+IF DB_ID('SistemaFacturacion') IS NULL
+BEGIN
+    CREATE DATABASE SistemaFacturacion;
+END
+GO
+
 USE SistemaFacturacion;
 GO
 
+IF OBJECT_ID('DetalleFacturas', 'U') IS NOT NULL DROP TABLE DetalleFacturas;
+IF OBJECT_ID('Facturas',        'U') IS NOT NULL DROP TABLE Facturas;
+IF OBJECT_ID('Informes',        'U') IS NOT NULL DROP TABLE Informes;
+IF OBJECT_ID('Usuarios',        'U') IS NOT NULL DROP TABLE Usuarios;
+IF OBJECT_ID('Productos',       'U') IS NOT NULL DROP TABLE Productos;
+IF OBJECT_ID('Clientes',        'U') IS NOT NULL DROP TABLE Clientes;
+IF OBJECT_ID('Empleados',       'U') IS NOT NULL DROP TABLE Empleados;
+IF OBJECT_ID('Categorias',      'U') IS NOT NULL DROP TABLE Categorias;
+IF OBJECT_ID('RolesEmpleados',  'U') IS NOT NULL DROP TABLE RolesEmpleados;
+GO
+
+CREATE TABLE RolesEmpleados
+(
+    IdRol      INT IDENTITY(1,1) PRIMARY KEY,
+    NombreRol  VARCHAR(100) NOT NULL,
+    Estado     BIT NOT NULL DEFAULT(1)
+);
+
+CREATE TABLE Categorias
+(
+    IdCategoria INT IDENTITY(1,1) PRIMARY KEY,
+    Nombre      VARCHAR(100) NOT NULL,
+    Descripcion VARCHAR(200) NULL,
+    Estado      BIT NOT NULL DEFAULT(1)
+);
+
+CREATE TABLE Clientes
+(
+    IdCliente  INT IDENTITY(1,1) PRIMARY KEY,
+    Nombre     VARCHAR(150) NOT NULL,
+    Documento  VARCHAR(50)  NOT NULL,
+    Telefono   VARCHAR(50)  NULL,
+    Direccion  VARCHAR(200) NULL,
+    Correo     VARCHAR(150) NULL,
+    Estado     BIT NOT NULL DEFAULT(1)
+);
+
+CREATE TABLE Empleados
+(
+    IdEmpleado INT IDENTITY(1,1) PRIMARY KEY,
+    Nombre     VARCHAR(100) NOT NULL,
+    Apellido   VARCHAR(100) NULL,
+    Documento  VARCHAR(50)  NOT NULL,
+    Telefono   VARCHAR(50)  NULL,
+    Direccion  VARCHAR(200) NULL,
+    Correo     VARCHAR(150) NULL,
+    IdRol      INT NOT NULL,
+    Estado     BIT NOT NULL DEFAULT(1),
+    CONSTRAINT FK_Empleados_Roles
+        FOREIGN KEY (IdRol) REFERENCES RolesEmpleados(IdRol)
+);
+
+CREATE TABLE Productos
+(
+    IdProducto  INT IDENTITY(1,1) PRIMARY KEY,
+    Nombre      VARCHAR(150)  NOT NULL,
+    Precio      DECIMAL(18,2) NOT NULL,
+    Stock       INT           NOT NULL,
+    IdCategoria INT           NOT NULL,
+    Estado      BIT NOT NULL DEFAULT(1),
+    CONSTRAINT FK_Productos_Categorias
+        FOREIGN KEY (IdCategoria) REFERENCES Categorias(IdCategoria)
+);
+
+CREATE TABLE Usuarios
+(
+    IdUsuario  INT IDENTITY(1,1) PRIMARY KEY,
+    Usuario    NVARCHAR(50) NOT NULL,
+    Clave      NVARCHAR(50) NOT NULL,
+    IdEmpleado INT NOT NULL,
+    Estado     INT NOT NULL DEFAULT(1),
+    CONSTRAINT FK_Usuarios_Empleados
+        FOREIGN KEY (IdEmpleado) REFERENCES Empleados(IdEmpleado)
+);
+
+CREATE TABLE Facturas
+(
+    IdFactura      INT IDENTITY(1,1) PRIMARY KEY,
+    NumeroFactura  VARCHAR(20)  NOT NULL,
+    FechaRegistro  DATETIME     NOT NULL,
+    FechaFactura   DATETIME     NOT NULL,
+    IdCliente      INT          NOT NULL,
+    IdEmpleado     INT          NOT NULL,
+    SubTotal       DECIMAL(18,2) NOT NULL,
+    IVA            DECIMAL(18,2) NOT NULL,
+    Descuento      DECIMAL(18,2) NOT NULL,
+    Total          DECIMAL(18,2) NOT NULL,
+    CONSTRAINT FK_Facturas_Clientes
+        FOREIGN KEY (IdCliente) REFERENCES Clientes(IdCliente),
+    CONSTRAINT FK_Facturas_Empleados
+        FOREIGN KEY (IdEmpleado) REFERENCES Empleados(IdEmpleado)
+);
+
+CREATE TABLE DetalleFacturas
+(
+    IdDetalle      INT IDENTITY(1,1) PRIMARY KEY,
+    IdFactura      INT          NOT NULL,
+    IdProducto     INT          NOT NULL,
+    Cantidad       INT          NOT NULL,
+    PrecioUnitario DECIMAL(18,2) NOT NULL,
+    Total          DECIMAL(18,2) NOT NULL,
+    CONSTRAINT FK_DetalleFacturas_Facturas
+        FOREIGN KEY (IdFactura) REFERENCES Facturas(IdFactura),
+    CONSTRAINT FK_DetalleFacturas_Productos
+        FOREIGN KEY (IdProducto) REFERENCES Productos(IdProducto)
+);
+
+CREATE TABLE Informes
+(
+    IdInforme  INT IDENTITY(1,1) PRIMARY KEY,
+    TipoInforme VARCHAR(50) NOT NULL,
+    Fecha       DATE        NOT NULL,
+    Detalle     VARCHAR(200) NOT NULL,
+    Valor       DECIMAL(18,2) NOT NULL
+);
+GO
 
 DELETE FROM Informes;
 DELETE FROM DetalleFacturas;
@@ -14,7 +136,6 @@ DELETE FROM Categorias;
 DELETE FROM RolesEmpleados;
 GO
 
-
 DBCC CHECKIDENT ('Informes',        RESEED, 0);
 DBCC CHECKIDENT ('DetalleFacturas', RESEED, 0);
 DBCC CHECKIDENT ('Facturas',        RESEED, 0);
@@ -25,8 +146,6 @@ DBCC CHECKIDENT ('Clientes',        RESEED, 0);
 DBCC CHECKIDENT ('Categorias',      RESEED, 0);
 DBCC CHECKIDENT ('RolesEmpleados',  RESEED, 0);
 GO
-
-
 INSERT INTO RolesEmpleados (NombreRol, Estado) VALUES
 ('Administrador', 1),
 ('Vendedor',      1),

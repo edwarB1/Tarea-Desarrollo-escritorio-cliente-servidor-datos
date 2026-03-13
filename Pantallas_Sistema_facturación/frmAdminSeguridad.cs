@@ -153,8 +153,7 @@ namespace Pantallas_Sistema_facturación
                         dr["Usuario"],
                         dr["Clave"],
                         dr["IdEmpleado"],
-                        dr["Empleado"],
-                        (bool)dr["Estado"] ? "Sí" : "No"
+                    Convert.ToInt32(dr["Estado"]) == 1 ? "Sí" : "No"
                     );
                 }
             }

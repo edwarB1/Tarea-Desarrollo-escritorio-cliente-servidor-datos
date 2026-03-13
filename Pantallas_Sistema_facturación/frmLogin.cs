@@ -1,7 +1,6 @@
-﻿using System;
+using System;
 using System.Drawing;
 using System.Windows.Forms;
-using System.Data.SqlClient;
 
 namespace Pantallas_Sistema_facturación
 {
@@ -162,47 +161,23 @@ namespace Pantallas_Sistema_facturación
         {
             try
             {
-                using (SqlConnection cn = Conexion.Abrir())
+                string nombreEmpleado;
+                bool ok = SeguridadDatos.ValidarLogin(
+                    txtUsuario.Text.Trim(),
+                    txtPassword.Text.Trim(),
+                    out nombreEmpleado);
+
+                if (ok)
                 {
-                    string sql = @"
-                        SELECT U.IdUsuario, E.Nombre
-                        FROM Usuarios U
-                        INNER JOIN Empleados E 
-                            ON U.IdEmpleado = E.IdEmpleado
-                        WHERE U.Usuario = @u
-                          AND U.Clave = @c
-                          AND U.Estado = 1";
-
-                    using (SqlCommand cmd = new SqlCommand(sql, cn))
-                    {
-                        cmd.Parameters.Add("@u", System.Data.SqlDbType.NVarChar)
-                            .Value = txtUsuario.Text.Trim();
-
-                        cmd.Parameters.Add("@c", System.Data.SqlDbType.NVarChar)
-                            .Value = txtPassword.Text.Trim();
-
-                        using (SqlDataReader dr = cmd.ExecuteReader())
-                        {
-                            if (dr.Read())
-                            {
-                                string nombreEmpleado = dr["Nombre"].ToString();
-
-                                MessageBox.Show(
-                                    "Bienvenido " + nombreEmpleado ,
-                                    "Acceso correcto",
-                                    MessageBoxButtons.OK,
-                                    MessageBoxIcon.Information
-                                );
-
-                                return true;
-                            }
-                            else
-                            {
-                                return false;
-                            }
-                        }
-                    }
+                    MessageBox.Show(
+                        "Bienvenido " + nombreEmpleado,
+                        "Acceso correcto",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Information
+                    );
                 }
+
+                return ok;
             }
             catch (Exception ex)
             {

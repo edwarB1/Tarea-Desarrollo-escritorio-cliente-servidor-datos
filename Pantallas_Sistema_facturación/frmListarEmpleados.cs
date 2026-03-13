@@ -1,5 +1,5 @@
-﻿using System;
-using System.Data.SqlClient;
+using System;
+using System.Data;
 using System.Drawing;
 using System.Windows.Forms;
 
@@ -56,55 +56,17 @@ namespace Pantallas_Sistema_facturación
         private void CargarEmpleadosDesdeBD()
         {
             dgvEmpleados.Rows.Clear();
+            DataTable dt = EmpleadoDatos.Listar();
 
-            using (SqlConnection cn = Conexion.Abrir())
+            foreach (DataRow row in dt.Rows)
             {
-                string query = @"
-        SELECT 
-            E.IdEmpleado,
-            E.Nombre,
-            E.Documento,
-            E.Telefono,
-            ISNULL(R.NombreRol,'Sin Rol') AS Cargo
-        FROM Empleados E
-        LEFT JOIN RolesEmpleados R
-            ON E.IdRol = R.IdRol";
-
-                SqlCommand cmd = new SqlCommand(query, cn);
-
-                using (SqlDataReader dr = cmd.ExecuteReader())
-                {
-                    while (dr.Read())
-                    {
-                        dgvEmpleados.Rows.Add(
-                            dr["IdEmpleado"].ToString(),
-                            dr["Nombre"].ToString(),
-                            dr["Documento"].ToString(),
-                            dr["Telefono"].ToString(),
-                            dr["Cargo"].ToString()
-                        );
-                    }
-                }
-                try
-                {
-                    using (SqlDataReader dr = cmd.ExecuteReader())
-                    {
-                        while (dr.Read())
-                        {
-                            dgvEmpleados.Rows.Add(
-                                dr["IdEmpleado"],
-                                dr["Nombre"],
-                                dr["Documento"],
-                                dr["Telefono"],
-                                dr["Cargo"]
-                            );
-                        }
-                    }
-                }
-                catch (Exception ex)
-                {
-                    MessageBox.Show(ex.Message);
-                }
+                dgvEmpleados.Rows.Add(
+                    row["IdEmpleado"],
+                    row["Nombre"],
+                    row["Documento"],
+                    row["Telefono"],
+                    row["Cargo"]
+                );
             }
         }
         private void BtnEditar_Click(object sender, EventArgs e)
@@ -132,13 +94,7 @@ namespace Pantallas_Sistema_facturación
 
             int id = Convert.ToInt32(dgvEmpleados.CurrentRow.Cells["IdEmpleado"].Value);
 
-            using (SqlConnection cn = Conexion.Abrir())
-            {
-                SqlCommand cmd = new SqlCommand(
-                    "DELETE FROM Empleados WHERE IdEmpleado=@id", cn);
-                cmd.Parameters.AddWithValue("@id", id);
-                cmd.ExecuteNonQuery();
-            }
+            EmpleadoDatos.Eliminar(id);
 
             CargarEmpleadosDesdeBD();
         }

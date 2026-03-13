@@ -1,6 +1,5 @@
-﻿using System;
+using System;
 using System.Data;
-using System.Data.SqlClient;
 using System.Drawing;
 using System.Windows.Forms;
 
@@ -63,44 +62,22 @@ namespace Pantallas_Sistema_facturación
         
         private void CargarRoles()
         {
-            using (SqlConnection cn = Conexion.Abrir())
-            {
-                SqlDataAdapter da = new SqlDataAdapter(
-                    "SELECT IdRol, NombreRol FROM RolesEmpleados", cn);
-
-                DataTable dt = new DataTable();
-                da.Fill(dt);
-
-                cmbCargo.DataSource = dt;
-                cmbCargo.DisplayMember = "NombreRol";
-                cmbCargo.ValueMember = "IdRol";
-            }
+            DataTable dt = EmpleadoDatos.ListarRoles();
+            cmbCargo.DataSource = dt;
+            cmbCargo.DisplayMember = "NombreRol";
+            cmbCargo.ValueMember = "IdRol";
         }
 
        
         public void CargarEmpleadoDesdeBD(int id)
         {
-            using (SqlConnection cn = Conexion.Abrir())
-            {
-                string query = @"
-                    SELECT Nombre, Documento, Telefono, IdRol
-                    FROM Empleados
-                    WHERE IdEmpleado = @id";
+            DataRow row = EmpleadoDatos.ObtenerPorId(id);
+            if (row == null) return;
 
-                SqlCommand cmd = new SqlCommand(query, cn);
-                cmd.Parameters.Add("@id", SqlDbType.Int).Value = id;
-
-                using (SqlDataReader dr = cmd.ExecuteReader())
-                {
-                    if (dr.Read())
-                    {
-                        txtNombre.Text = dr["Nombre"].ToString();
-                        txtDocumento.Text = dr["Documento"].ToString();
-                        txtTelefono.Text = dr["Telefono"].ToString();
-                        cmbCargo.SelectedValue = Convert.ToInt32(dr["IdRol"]);
-                    }
-                }
-            }
+            txtNombre.Text = row["Nombre"].ToString();
+            txtDocumento.Text = row["Documento"].ToString();
+            txtTelefono.Text = row["Telefono"].ToString();
+            cmbCargo.SelectedValue = Convert.ToInt32(row["IdRol"]);
         }
 
         
@@ -113,37 +90,13 @@ namespace Pantallas_Sistema_facturación
                 return;
             }
 
-            using (SqlConnection cn = Conexion.Abrir())
-            {
-                SqlCommand cmd;
-
-                if (IdEmpleado == 0)
-                {
-                    cmd = new SqlCommand(
-                        @"INSERT INTO Empleados 
-                          (Nombre, Documento, Telefono, IdRol)
-                          VALUES (@n, @d, @t, @rol)", cn);
-                }
-                else
-                {
-                    cmd = new SqlCommand(
-                        @"UPDATE Empleados SET 
-                          Nombre=@n,
-                          Documento=@d,
-                          Telefono=@t,
-                          IdRol=@rol
-                          WHERE IdEmpleado=@id", cn);
-
-                    cmd.Parameters.Add("@id", SqlDbType.Int).Value = IdEmpleado;
-                }
-
-                cmd.Parameters.Add("@n", SqlDbType.VarChar).Value = txtNombre.Text;
-                cmd.Parameters.Add("@d", SqlDbType.VarChar).Value = txtDocumento.Text;
-                cmd.Parameters.Add("@t", SqlDbType.VarChar).Value = txtTelefono.Text;
-                cmd.Parameters.Add("@rol", SqlDbType.Int).Value = cmbCargo.SelectedValue;
-
-                cmd.ExecuteNonQuery();
-            }
+            EmpleadoDatos.Guardar(
+                IdEmpleado == 0 ? (int?)null : IdEmpleado,
+                txtNombre.Text,
+                txtDocumento.Text,
+                txtTelefono.Text,
+                Convert.ToInt32(cmbCargo.SelectedValue)
+            );
 
             MessageBox.Show("Empleado guardado correctamente ✅");
             Close();
@@ -158,22 +111,14 @@ namespace Pantallas_Sistema_facturación
                 return;
             }
 
-            using (SqlConnection cn = Conexion.Abrir())
+            try
             {
-                SqlCommand cmd = new SqlCommand(
-                    "DELETE FROM Empleados WHERE IdEmpleado=@id", cn);
-
-                cmd.Parameters.Add("@id", SqlDbType.Int).Value = IdEmpleado;
-
-                try
-                {
-                    cmd.ExecuteNonQuery();
-                    MessageBox.Show("Empleado eliminado correctamente");
-                }
-                catch (SqlException)
-                {
-                    MessageBox.Show("No se puede eliminar el empleado porque tiene registros asociados.");
-                }
+                EmpleadoDatos.Eliminar(IdEmpleado);
+                MessageBox.Show("Empleado eliminado correctamente");
+            }
+            catch (Exception)
+            {
+                MessageBox.Show("No se puede eliminar el empleado porque tiene registros asociados.");
             }
 
             Close();
